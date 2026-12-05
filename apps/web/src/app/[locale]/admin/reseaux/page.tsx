@@ -23,6 +23,7 @@ import {
   CollectButton,
   DisconnectButton,
   PinterestBoardPicker,
+  ResetPlatformButton,
 } from "./actions";
 
 const LABELS = { instagram: "Instagram", tiktok: "TikTok", pinterest: "Pinterest" } as const;
@@ -211,6 +212,7 @@ export default async function SocialPage({
                   ) : (
                     <Notice tone="warning">Configuration à terminer (voir plus bas).</Notice>
                   )}
+                  {account ? <ResetPlatformButton platform={platform} label={LABELS[platform]} /> : null}
                   {account ? <DisconnectButton platform={platform} label={LABELS[platform]} /> : null}
                 </div>
               </CardBody>

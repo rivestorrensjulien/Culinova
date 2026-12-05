@@ -10,6 +10,7 @@ import {
   createPinterestBoardAction,
   disconnectAccountAction,
   pinterestBoardsAction,
+  resetPlatformAction,
   saveAutoplanAction,
   saveCommentReplyAction,
   saveCaptionSettingsAction,
@@ -42,6 +43,47 @@ export function DisconnectButton({ platform, label }: { platform: string; label:
     >
       Déconnecter
     </Button>
+  );
+}
+
+/**
+ * « Repartir de zéro » : après avoir vidé le compte à la main, Culinova oublie ce qu'il y a
+ * publié et reproposera toutes les recettes (demande de Julien du 05/12).
+ */
+export function ResetPlatformButton({ platform, label }: { platform: string; label: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [done, setDone] = useState<string | null>(null);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={pending}
+        onClick={() => {
+          if (
+            !window.confirm(
+              `Repartir de zéro sur ${label} ?\n\nÀ faire après avoir supprimé vos publications dans l'application ${label}. ` +
+                "Culinova oubliera ce qu'il y a publié (statistiques comprises) et vous reproposera toutes les recettes. " +
+                "Les publications proposées ou programmées à venir sont gardées. Rien n'est supprimé sur le réseau lui-même.",
+            )
+          )
+            return;
+          start(async () => {
+            const result = await resetPlatformAction(platform);
+            setDone(
+              result
+                ? `${result.publications} publication(s) oubliée(s) : toutes les recettes peuvent être reproposées.`
+                : "Impossible pour le moment.",
+            );
+            router.refresh();
+          });
+        }}
+      >
+        Repartir de zéro
+      </Button>
+      {done ? <span className="text-xs text-muted">{done}</span> : null}
+    </>
   );
 }
 

@@ -23,6 +23,7 @@ import { type PinterestBoard, pinterestBoards, pinterestCreateBoard } from "../s
 import { getPinterestBoard, type PinterestBoardSetting, savePinterestBoard } from "../social/pinterest-board";
 import { rejectRecipe, saveAutoplan } from "../social/autoplan";
 import { saveCommentReply } from "../social/comment-reply";
+import { type ResetResult, resetPlatform } from "../social/reset";
 import { runAutoplan } from "../social/autoplan-run";
 import {
   approveProposal,
@@ -143,6 +144,13 @@ export async function disconnectAccountAction(platform: string): Promise<boolean
   if (!session || !isPlatform(platform)) return false;
   await disconnectAccount(getDb(), session.user.id, platform as SocialPlatform);
   return true;
+}
+
+/** « Repartir de zéro » sur un réseau vidé à la main (demande de Julien du 05/12). */
+export async function resetPlatformAction(platform: string): Promise<ResetResult | null> {
+  const session = await admin();
+  if (!session || !isPlatform(platform)) return null;
+  return resetPlatform(getDb(), session.user.id, platform as SocialPlatform);
 }
 
 export async function collectStatsAction(): Promise<boolean> {

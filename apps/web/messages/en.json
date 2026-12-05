@@ -1215,7 +1215,10 @@
     "listenOn": "Voice commands: on",
     "listenOff": "Turn on voice commands",
     "listenHint": "Say “next”, “previous”, “repeat”, “start the timer”, “how much…” or “be quiet”. Speech recognition is provided by your browser; Culinova records nothing.",
-    "micDenied": "Microphone blocked: allow it in your browser settings to use voice commands."
+    "micDenied": "Microphone blocked: allow it in your browser settings to use voice commands.",
+    "awakeOn": "Screen always on: on",
+    "awakeOff": "Keep the screen on",
+    "awakeHint": "If the screen still turns off, switch off your phone’s battery saver (it forces sleep)."
   },
   "Menus": {
     "title": "Menus",

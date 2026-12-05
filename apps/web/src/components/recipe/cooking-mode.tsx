@@ -25,6 +25,7 @@ import { consumeRecipeAction } from "@/server/actions/kitchen";
 import type { RecipeView as RecipeData } from "@/server/generation/view";
 import { platingText } from "./format";
 import { useRecipeText } from "./use-recipe-text";
+import { useKeepAwake } from "./use-keep-awake";
 import { useVoice } from "./use-voice";
 
 interface Timer {
@@ -132,31 +133,8 @@ export function CookingMode({ recipe }: { recipe: RecipeData }) {
     [last, speak],
   );
 
-  // Écran maintenu allumé (si le navigateur le permet).
-  useEffect(() => {
-    let lock: { release: () => Promise<void> } | null = null;
-    const request = async () => {
-      try {
-        lock =
-          (await (
-            navigator as Navigator & {
-              wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
-            }
-          ).wakeLock?.request("screen")) ?? null;
-      } catch {
-        lock = null;
-      }
-    };
-    void request();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void request();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      void lock?.release().catch(() => undefined);
-    };
-  }, []);
+  // Écran maintenu allumé (option, activée par défaut) : voir `use-keep-awake.ts`.
+  const awake = useKeepAwake();
 
   // Horloge des minuteurs, rappel 2 minutes avant la fin et sonnerie (parlée) à la fin.
   const timersRef = useRef(timers);
@@ -334,12 +312,20 @@ export function CookingMode({ recipe }: { recipe: RecipeData }) {
         <div className="h-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
       </div>
 
-      {voice.canSpeak || voice.canListen ? (
+      {
         <div
           className="flex flex-col gap-2 border-b border-border px-4 py-2 sm:px-8"
           data-testid="prep-voice"
         >
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={awake.enabled ? "primary" : "secondary"}
+              aria-pressed={awake.enabled}
+              onClick={awake.toggle}
+            >
+              {awake.enabled ? t("awakeOn") : t("awakeOff")}
+            </Button>
             {voice.canSpeak ? (
               <>
                 <Button
@@ -372,8 +358,9 @@ export function CookingMode({ recipe }: { recipe: RecipeData }) {
               {t("micDenied")}
             </p>
           ) : null}
+          {awake.enabled ? <p className="text-xs text-muted">{t("awakeHint")}</p> : null}
         </div>
-      ) : null}
+      }
 
       {activeTimers.length > 0 ? (
         <div

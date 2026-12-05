@@ -1215,7 +1215,10 @@
     "listenOn": "Commandes vocales : activées",
     "listenOff": "Activer les commandes vocales",
     "listenHint": "Dites « suivant », « précédent », « répète », « lance le minuteur », « combien de… » ou « silence ». La reconnaissance est assurée par votre navigateur ; Culinova n’enregistre rien.",
-    "micDenied": "Micro refusé : autorisez-le dans les réglages du navigateur pour utiliser les commandes vocales."
+    "micDenied": "Micro refusé : autorisez-le dans les réglages du navigateur pour utiliser les commandes vocales.",
+    "awakeOn": "Écran toujours allumé : activé",
+    "awakeOff": "Garder l’écran allumé",
+    "awakeHint": "Si l’écran s’éteint encore, désactivez le mode économie d’énergie du téléphone (il impose la mise en veille)."
   },
   "Menus": {
     "title": "Menus",

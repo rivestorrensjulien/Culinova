@@ -1205,10 +1205,17 @@
     "reset": "Remettre à zéro",
     "timerDone": "Terminé !",
     "timers": "Minuteurs en cours",
-    "keepAwake": "L’écran reste allumé pendant la préparation. Flèches ← → pour changer d’étape.",
+    "keepAwake": "L’écran reste allumé. Touchez l’étape ou faites-la glisser pour avancer ; flèches ← → au clavier.",
     "done": "C’est prêt. Bon service !",
     "consume": "Retirer les ingrédients de mon stock",
-    "consumed": "{count, plural, =0 {Aucun de ces ingrédients n’est dans votre stock.} one {Stock mis à jour (# article).} other {Stock mis à jour (# articles).}}"
+    "consumed": "{count, plural, =0 {Aucun de ces ingrédients n’est dans votre stock.} one {Stock mis à jour (# article).} other {Stock mis à jour (# articles).}}",
+    "readOn": "Lecture à voix haute : activée",
+    "readOff": "Lecture à voix haute : coupée",
+    "repeat": "Relire l’étape",
+    "listenOn": "Commandes vocales : activées",
+    "listenOff": "Activer les commandes vocales",
+    "listenHint": "Dites « suivant », « précédent », « répète », « lance le minuteur », « combien de… » ou « silence ». La reconnaissance est assurée par votre navigateur ; Culinova n’enregistre rien.",
+    "micDenied": "Micro refusé : autorisez-le dans les réglages du navigateur pour utiliser les commandes vocales."
   },
   "Menus": {
     "title": "Menus",

@@ -196,6 +196,10 @@ test("wizard : Plat · Asie · Japon · Interprétation créative, rafraîchisse
   await cooking.getByRole("button", { name: "Suivant" }).click();
   await expect(cooking.getByTestId("prep-step-count")).toHaveText("Étape 2 sur 6");
   await expect(cooking.getByTestId("running-timer")).toBeVisible();
+  // Mains libres : lecture à voix haute, et l'étape qu'on touche passe à la suivante.
+  await expect(cooking.getByRole("button", { name: "Relire l’étape" })).toBeVisible();
+  await cooking.getByTestId("prep-step").click();
+  await expect(cooking.getByTestId("prep-step-count")).toHaveText("Étape 3 sur 6");
   await cooking.getByRole("button", { name: "Quitter" }).click();
   await expect(page.getByTestId("recipe-name")).toContainText("Saumon snacké");
 

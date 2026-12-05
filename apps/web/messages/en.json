@@ -1205,10 +1205,17 @@
     "reset": "Reset",
     "timerDone": "Done!",
     "timers": "Running timers",
-    "keepAwake": "The screen stays on while you cook. Use ← → to change steps.",
+    "keepAwake": "The screen stays on. Tap the step or swipe it to move on; ← → arrow keys on a keyboard.",
     "done": "It’s ready. Enjoy!",
     "consume": "Remove the ingredients from my stock",
-    "consumed": "{count, plural, =0 {None of these ingredients is in your stock.} one {Stock updated (# item).} other {Stock updated (# items).}}"
+    "consumed": "{count, plural, =0 {None of these ingredients is in your stock.} one {Stock updated (# item).} other {Stock updated (# items).}}",
+    "readOn": "Read aloud: on",
+    "readOff": "Read aloud: off",
+    "repeat": "Read the step again",
+    "listenOn": "Voice commands: on",
+    "listenOff": "Turn on voice commands",
+    "listenHint": "Say “next”, “previous”, “repeat”, “start the timer”, “how much…” or “be quiet”. Speech recognition is provided by your browser; Culinova records nothing.",
+    "micDenied": "Microphone blocked: allow it in your browser settings to use voice commands."
   },
   "Menus": {
     "title": "Menus",

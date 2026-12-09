@@ -45,9 +45,9 @@ export function InvitationForm({ code, lockedEmail }: { code: string; lockedEmai
         <input type="checkbox" name="cgu" required className="mt-0.5 size-4 accent-primary" />
         <span>
           {t.rich("acceptCgu", {
-            link: () => (
+            link: (chunks) => (
               <Link href="/legal/cgu" target="_blank" className="text-primary underline">
-                {t("cguLink")}
+                {chunks}
               </Link>
             ),
           })}
@@ -57,9 +57,9 @@ export function InvitationForm({ code, lockedEmail }: { code: string; lockedEmai
         <input type="checkbox" name="privacy" required className="mt-0.5 size-4 accent-primary" />
         <span>
           {t.rich("acceptPrivacy", {
-            link: () => (
+            link: (chunks) => (
               <Link href="/legal/confidentialite" target="_blank" className="text-primary underline">
-                {t("privacyLink")}
+                {chunks}
               </Link>
             ),
           })}

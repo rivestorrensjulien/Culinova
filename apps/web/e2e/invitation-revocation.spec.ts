@@ -49,6 +49,9 @@ test("invitation, inscription, révocation et déconnexion sur tous les appareil
   await guest.goto(new URL(invitationLink).pathname);
   await expect(guest.getByLabel("Adresse e-mail")).toHaveValue(GUEST_EMAIL);
   await guest.getByLabel("Votre nom (facultatif)").fill("Camille");
+  // Liens vers les conditions bien visibles dans les cases à cocher (retour de Julien du 09/12).
+  await expect(guest.getByRole("link", { name: "conditions générales d'utilisation" })).toBeVisible();
+  await expect(guest.getByRole("link", { name: "politique de confidentialité" })).toBeVisible();
   await guest.getByRole("checkbox").first().check();
   await guest.getByRole("checkbox").nth(1).check();
   const signupAt = Date.now();

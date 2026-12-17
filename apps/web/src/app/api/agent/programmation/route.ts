@@ -27,8 +27,10 @@ export async function POST(request: Request) {
   // « Commente RECETTE » : lien de la recette envoyé en message privé.
   const comments = await replyToComments(db).catch(() => ({ sent: 0, failed: 0 }));
   const publications = await advanceProcessing(db);
-  // État des connexions (clés, compte relié, autorisations, appel réel au réseau).
-  const accounts = await accountsHealth(db).catch(() => []);
-  const recent = await recentActivity(db).catch(() => []);
+  // Bilan (`?bilan=1`, au premier passage de chaque veille) : état des connexions (clés, compte
+  // relié, autorisations, appel réel au réseau) et activité récente des réseaux.
+  const bilan = new URL(request.url).searchParams.get("bilan") === "1";
+  const accounts = bilan ? await accountsHealth(db).catch(() => []) : [];
+  const recent = bilan ? await recentActivity(db).catch(() => []) : [];
   return Response.json({ comments, scheduled, planned, publications, accounts, recent });
 }

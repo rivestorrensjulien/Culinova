@@ -6,11 +6,13 @@ name: Programmation des publications
 on:
   workflow_dispatch:
   schedule:
-    # Toutes les 10 minutes (GitHub peut retarder un passage de quelques minutes).
+    # Filet de sécurité : GitHub ne lance en réalité ces passages que toutes les 5 à 16 h
+    # (constaté en décembre), d'où la veille ci-dessous qui appelle Culinova toutes les 10 min.
     - cron: "*/10 * * * *"
 
 permissions:
   contents: read
+  actions: write # relancer la veille suivante
 
 concurrency:
   group: programmation
@@ -20,19 +22,38 @@ jobs:
   programmation:
     name: Lancer les publications à l'heure
     runs-on: ubuntu-24.04 # Playwright et Remotion ne prennent pas encore en charge Ubuntu 26.04 (11/11)
-    timeout-minutes: 5
+    # Veille de 5 h 40 (limite GitHub : 6 h par tâche), puis relance d'elle-même.
+    timeout-minutes: 355
     env:
       CULINOVA_URL: ${{ vars.CULINOVA_URL || 'https://culinova.fr' }}
       AGENT_API_KEY: ${{ secrets.AGENT_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Publications arrivées à l'heure
+      - name: Bilan des réseaux
         run: |
           if [ -z "$AGENT_API_KEY" ]; then echo "AGENT_API_KEY absente : rien à faire."; exit 0; fi
-          r=$(curl -fsS --max-time 150 -X POST -H "Authorization: Bearer $AGENT_API_KEY" "$CULINOVA_URL/api/agent/programmation")
+          r=$(curl -fsS --max-time 150 -X POST -H "Authorization: Bearer $AGENT_API_KEY" "$CULINOVA_URL/api/agent/programmation?bilan=1")
           echo "$r"
-          # Résumé visible dans GitHub (Commente RECETTE, publications lancées, planification).
+          # Résumé visible dans GitHub (Commente RECETTE, connexions, activité, planification).
           echo "::notice title=Commente RECETTE::$(echo "$r" | jq -c '.comments | del(.details)')"
-          echo "$r" | jq -c '.comments.details[]? | {name: .name[0:40], mediaId, comments, shown, error: (.error // "" | .[0:160])}' | while read -r line; do echo "::notice title=Publication Instagram::$line"; done
+          echo "$r" | jq -c '.comments.details[]? | {name: .name[0:40], mediaId, comments, shown, error: (.error // "" | .[0:160])}' | head -3 | while read -r line; do echo "::notice title=Publication Instagram::$line"; done
           echo "$r" | jq -c '.accounts[]? | {platform, configured, connected, username, expiresAt, expired, missingScopes, live, followers, note}' | while read -r line; do echo "::notice title=Connexion réseau::$line"; done
           echo "::notice title=Activité réseaux::$(echo "$r" | jq -c '[.recent[]? | [.kind[0:4], .platform[0:2], .format[0:5], .status, .at[0:16], (.note // "" | .[0:90])]]')"
           echo "::notice title=Programmation::$(echo "$r" | jq -c '{scheduled, planned: (.planned | length)}')"
+
+      - name: Veille (un passage toutes les 10 minutes)
+        run: |
+          if [ -z "$AGENT_API_KEY" ]; then exit 0; fi
+          end=$(( $(date +%s) + 340 * 60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            sleep 600
+            r=$(curl -fsS --max-time 150 -X POST -H "Authorization: Bearer $AGENT_API_KEY" "$CULINOVA_URL/api/agent/programmation") || { echo "$(date -u +%H:%M) Culinova injoignable"; continue; }
+            line=$(echo "$r" | jq -c '{scheduled, planned: (.planned | length), sent: .comments.sent}')
+            echo "$(date -u +%H:%M) $line"
+            # Une annotation seulement quand une publication part (ou échoue).
+            if [ "$(echo "$r" | jq '.scheduled | length')" != "0" ]; then echo "::notice title=Publication lancée::$line"; fi
+          done
+
+      - name: Relancer la veille suivante
+        if: ${{ !cancelled() }}
+        run: gh workflow run programmation.yml --repo "$GITHUB_REPOSITORY" --ref main

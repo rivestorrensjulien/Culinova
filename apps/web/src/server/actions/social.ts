@@ -36,7 +36,7 @@ import {
   suggestSlot,
 } from "../social/schedule";
 import { fromParisInput, toParisInput } from "../social/slots";
-import { type CreatorInfo, tiktokCreatorInfo } from "../social/tiktok";
+import { type CreatorInfo, tiktokCreatorInfo, tiktokDraftMode } from "../social/tiktok";
 import { REQUESTABLE_FORMATS, type RequestableFormat, requestVideo } from "../social/videos";
 
 const uuid = z.uuid();
@@ -89,7 +89,7 @@ export async function publishAction(
   if (!session || !uuid.safeParse(recipeId).success || !isPlatform(platform)) return null;
   if (!(PUBLICATION_FORMATS as readonly string[]).includes(format)) return null;
   const parsed = options.tiktok ? choicesSchema.safeParse(options.tiktok) : null;
-  if (platform === "tiktok" && !parsed?.success) return null;
+  if (platform === "tiktok" && !tiktokDraftMode() && !parsed?.success) return null;
   const caption = z.string().max(2200).safeParse(options.caption);
   if (!caption.success) return null;
   const db = getDb();

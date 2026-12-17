@@ -1,7 +1,11 @@
 /**
- * API TikTok (application « Culinova Agent » : Login Kit et Content Posting API, Direct Post).
- * Portées : user.info.basic, user.info.stats, video.list, video.publish (video.upload sera demandée
- * avec les brouillons TikTok : une portée non utilisée fait refuser l'audit).
+ * API TikTok (application « Culinova Agent » : Login Kit et Content Posting API).
+ * Portées : user.info.basic, user.info.stats, video.list, video.publish, video.upload.
+ * Mode brouillon par défaut (décision de Julien du 17/12) : la publication directe en public exige
+ * l'audit du Content Posting API, que TikTok refuse aux outils qui ne publient que sur les comptes
+ * de leur équipe ; la vidéo ou le carrousel part donc dans la boîte de réception TikTok, et
+ * l'administrateur publie depuis l'application. `TIKTOK_POST_MODE=direct` revient à la publication
+ * directe (après un éventuel audit).
  * Variables : TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET (clés de production depuis l'audit accepté
  * le 28/11). Les confidentialités proposées viennent de TikTok (`creator_info`) : avant l'audit,
  * seulement SELF_ONLY.
@@ -10,7 +14,22 @@ import { type PostMetrics, SocialApiError } from "./instagram";
 
 type Env = Record<string, string | undefined>;
 
-export const TIKTOK_SCOPES = ["user.info.basic", "user.info.stats", "video.list", "video.publish"] as const;
+export const TIKTOK_SCOPES = [
+  "user.info.basic",
+  "user.info.stats",
+  "video.list",
+  "video.publish",
+  "video.upload",
+] as const;
+
+/** Envoi en brouillon (boîte de réception TikTok) sauf `TIKTOK_POST_MODE=direct`. */
+export function tiktokDraftMode(env: Env = process.env): boolean {
+  return env.TIKTOK_POST_MODE?.trim().toLowerCase() !== "direct";
+}
+
+/** Note d'une publication arrivée dans les brouillons TikTok. */
+export const TIKTOK_DRAFT_NOTE =
+  "Dans vos brouillons TikTok : ouvrez la notification dans l'application TikTok pour publier.";
 const API = "https://open.tiktokapis.com/v2";
 
 export function tiktokConfig(env: Env = process.env) {
@@ -257,6 +276,26 @@ export async function tiktokInitPost(
   return data.publish_id;
 }
 
+/**
+ * Brouillon vidéo : TikTok télécharge la vidéo (domaine vérifié culinova.fr) et l'envoie dans la
+ * boîte de réception du compte ; la légende se colle dans l'application (TikTok ne la reçoit pas).
+ */
+export async function tiktokUploadVideoDraft(
+  accessToken: string,
+  videoUrl: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const data = await read<{ publish_id: string }>(
+    await fetchImpl(`${API}/post/publish/inbox/video/init/`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ source_info: { source: "PULL_FROM_URL", video_url: videoUrl } }),
+    }),
+    "envoi du brouillon",
+  );
+  return data.publish_id;
+}
+
 /** État : PROCESSING_DOWNLOAD, PROCESSING_UPLOAD, SEND_TO_USER_INBOX, PUBLISH_COMPLETE ou FAILED. */
 /** Titre d'une publication photo TikTok : 90 caractères au plus. */
 export const PHOTO_TITLE_MAX = 90;
@@ -294,6 +333,33 @@ export async function tiktokInitPhotoPost(
       }),
     }),
     "lancement de la publication photo",
+  );
+  return data.publish_id;
+}
+
+/** Brouillon photo (carrousel) : titre et description repris dans l'écran d'édition de TikTok. */
+export async function tiktokUploadPhotoDraft(
+  accessToken: string,
+  imageUrls: string[],
+  options: { title: string; description: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const data = await read<{ publish_id: string }>(
+    await fetchImpl(`${API}/post/publish/content/init/`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({
+        post_info: {
+          title: Array.from(options.title).slice(0, PHOTO_TITLE_MAX).join(""),
+          description: options.description.slice(0, PHOTO_DESCRIPTION_MAX),
+        },
+        source_info: { source: "PULL_FROM_URL", photo_images: imageUrls, photo_cover_index: 0 },
+        post_mode: "MEDIA_UPLOAD",
+        media_type: "PHOTO",
+        is_aigc: true,
+      }),
+    }),
+    "envoi du brouillon photo",
   );
   return data.publish_id;
 }

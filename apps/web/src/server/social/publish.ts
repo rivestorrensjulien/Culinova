@@ -33,10 +33,14 @@ import {
   pinterestSandbox,
 } from "./pinterest";
 import {
+  TIKTOK_DRAFT_NOTE,
   tiktokCreatorInfo,
+  tiktokDraftMode,
   tiktokInitPhotoPost,
   tiktokInitPost,
   tiktokPostStatus,
+  tiktokUploadPhotoDraft,
+  tiktokUploadVideoDraft,
   type TiktokPostOptions,
 } from "./tiktok";
 import { currentPhoto, latestVideo } from "./videos";
@@ -244,6 +248,26 @@ export async function startPublication(
         { videoUrl: signed(signedVideoPath(mediaId, deps.now)), caption },
         fetchImpl,
       );
+    } else if (tiktokDraftMode()) {
+      // Brouillon : la vidéo ou le carrousel arrive dans la boîte de réception TikTok.
+      if (format === "carousel") {
+        const carousel = (await latestCarousel(db, recipeId))!;
+        const images = Array.from({ length: carousel.slideCount }, (_, i) =>
+          signed(signedSlidePath(mediaId, i + 1, deps.now)),
+        );
+        externalId = await tiktokUploadPhotoDraft(
+          account.accessToken,
+          images,
+          { title: await pinTitleFor(db, recipe.versionId), description: caption },
+          fetchImpl,
+        );
+      } else {
+        externalId = await tiktokUploadVideoDraft(
+          account.accessToken,
+          signed(signedVideoPath(mediaId, deps.now)),
+          fetchImpl,
+        );
+      }
     } else {
       const choices = options.tiktok;
       if (!choices) return { ok: false, reason: "invalid_privacy" };
@@ -378,6 +402,21 @@ export async function advancePublication(
     }
     const status = await tiktokPostStatus(account.accessToken, row.externalId, fetchImpl);
     if (status.status === "FAILED") return fail(`TikTok : ${status.failReason ?? "échec"}`);
+    if (status.status === "SEND_TO_USER_INBOX") {
+      // Brouillon livré : c'est l'administrateur qui publie depuis l'application TikTok.
+      await db
+        .update(s.recipePublications)
+        .set({ status: "published", publishedAt: now, note: TIKTOK_DRAFT_NOTE })
+        .where(eq(s.recipePublications.id, row.id));
+      await audit(db, {
+        actorId: null,
+        action: "publication.draft_sent",
+        entity: "recipe",
+        entityId: row.recipeId,
+        after: { platform: row.platform, format: row.format },
+      });
+      return "published" as const;
+    }
     if (status.status !== "PUBLISH_COMPLETE") return "processing";
     const handle = account.username ? `@${account.username}` : null;
     const kind = row.format === "carousel" ? "photo" : "video";

@@ -6,6 +6,9 @@ import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+// Publication directe pour les tests historiques ; le mode brouillon est testé à part.
+process.env.TIKTOK_POST_MODE = "direct";
 import { emptyWizardState, type WizardState } from "@/lib/wizard";
 import { createTestUser, hasTestDb, testDb } from "@/test/db";
 import { runGeneration } from "../generation/run";
@@ -416,6 +419,42 @@ describe.skipIf(!hasTestDb)("agent de publication", () => {
       .from(s.recipePublications)
       .where(eq(s.recipePublications.id, publication!.id));
     expect(after?.postUrl).toBe("https://www.tiktok.com/@culinova.recette/video/7123");
+  });
+
+  it("TikTok en brouillon (par défaut) : envoi dans la boîte de réception, sans choix de confidentialité", async () => {
+    const db = testDb();
+    delete process.env.TIKTOK_POST_MODE;
+    try {
+      const network = fakeNetwork([
+        [/inbox\/video\/init/, { data: { publish_id: "d-1" }, error: { code: "ok" } }],
+        [/status\/fetch/, { data: { status: "SEND_TO_USER_INBOX" }, error: { code: "ok" } }],
+      ]);
+      expect(
+        await startPublication(db, admin.id, recipeId, "tiktok", "video", {}, { fetchImpl: network.impl }),
+      ).toEqual({ ok: true });
+      const init = JSON.parse(network.calls.find((c) => /inbox\/video\/init/.test(c.url))!.body!);
+      expect(init).toEqual({ source_info: { source: "PULL_FROM_URL", video_url: expect.any(String) } });
+      expect(network.calls.some((c) => /creator_info|\/publish\/video\/init/.test(c.url))).toBe(false);
+      const [publication] = await db
+        .select()
+        .from(s.recipePublications)
+        .where(
+          and(
+            eq(s.recipePublications.platform, "tiktok"),
+            eq(s.recipePublications.format, "video"),
+            eq(s.recipePublications.recipeId, recipeId),
+          ),
+        );
+      expect(await advancePublication(db, publication!.id, { fetchImpl: network.impl })).toBe("published");
+      const [after] = await db
+        .select()
+        .from(s.recipePublications)
+        .where(eq(s.recipePublications.id, publication!.id));
+      expect(after).toMatchObject({ status: "published", postUrl: null });
+      expect(after?.note).toContain("brouillons TikTok");
+    } finally {
+      process.env.TIKTOK_POST_MODE = "direct";
+    }
   });
 
   it("carrousel et photo Instagram : fabriqués d'après la photo, publiés avec la légende validée", async () => {

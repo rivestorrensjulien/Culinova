@@ -1546,7 +1546,15 @@
       }
     },
     "chefReviewed": "Recipe reviewed by Chef Ju",
-    "chefReviewedHint": "Shows the “Reviewed by Chef Ju” badge on the recipe, its public page and the selection shown to everyone. It disappears if a new version replaces this one."
+    "chefReviewedHint": "Shows the “Reviewed by Chef Ju” badge on the recipe, its public page and the selection shown to everyone. It disappears if a new version replaces this one.",
+    "tiktokDraft": {
+      "send": "Send to my TikTok drafts",
+      "sent": "In your TikTok drafts",
+      "hintVideo": "The video lands in your TikTok drafts: open the notification in the app, paste the caption (button below), add music if you like, then post.",
+      "hintCarousel": "The carousel lands in your TikTok drafts with its caption: open the notification in the app, add music if you like, then post.",
+      "copy": "Copy the TikTok caption",
+      "copied": "Caption copied"
+    }
   },
   "Install": {
     "title": "Install Culinova on this device",

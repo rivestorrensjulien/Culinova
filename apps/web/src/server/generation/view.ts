@@ -1,4 +1,5 @@
 /** Données d'affichage d'une recette (version active, ou une version précédente), prêtes pour l'interface. */
+import { tiktokDraftMode } from "../social/tiktok";
 import { recipeSchedule, type ScheduledView } from "../social/schedule";
 import { looksStoreBought } from "@culinova/core";
 import type { Database } from "@culinova/db";
@@ -148,6 +149,8 @@ export interface RecipeView {
     captions: { instagram: string; tiktok: string; pinterest: string };
     videoFailure: { note: string | null; at: string } | null;
     accounts: AccountSummary[];
+    /** TikTok en brouillon (boîte de réception) : pas de choix de confidentialité à faire. */
+    tiktokDrafts: boolean;
   } | null;
 }
 
@@ -283,6 +286,7 @@ export async function loadRecipeView(
           },
           videoFailure: await lastVideoFailure(db, recipe.id),
           accounts: await listAccounts(db),
+          tiktokDrafts: tiktokDraftMode(),
         }
       : null;
   const translation = await loadTranslationState(db, recipe.id, version.id, recipe.originalLanguage);

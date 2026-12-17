@@ -289,6 +289,7 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
   const [showcase, setShowcase] = useState(recipe.publishing?.showcase ?? false);
   const [publicUrl, setPublicUrl] = useState<string | null>(recipe.publishing?.publicUrl ?? null);
   const [copied, setCopied] = useState(false);
+  const [captionCopied, setCaptionCopied] = useState(false);
   const [reviewed, setReviewed] = useState(recipe.chefReviewed);
   /** Ligne TikTok dont le panneau des choix est ouvert (vidéo ou carrousel). */
   const [tiktokOpen, setTiktokOpen] = useState<Format | null>(null);
@@ -323,6 +324,9 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
   const connected = (platform: Platform) => accounts.some((a) => a.platform === platform && !a.expired);
 
   const { carousel } = recipe.publishing;
+  /** TikTok en brouillon : pas de panneau de confidentialité, la vidéo part dans la boîte de réception. */
+  const drafts = recipe.publishing.tiktokDrafts;
+
   const publish = async (platform: Platform, format: Format, choices: TiktokChoices | null) => {
     setBusy(true);
     setError(false);
@@ -347,7 +351,7 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
 
   const openSchedule = async (platform: Platform, kind: Format) => {
     setScheduling(`${platform}-${kind}`);
-    setTiktokOpen(platform === "tiktok" ? kind : null);
+    setTiktokOpen(platform === "tiktok" && !drafts ? kind : null);
     setPublishError(null);
     setSuggested(undefined);
     setWhen("");
@@ -366,7 +370,7 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
   const startApproval = (item: ScheduledView) => {
     const at = toParisInput(new Date(item.scheduledAt));
     setPublishError(null);
-    if (item.platform === "tiktok") {
+    if (item.platform === "tiktok" && !drafts) {
       setScheduling(`${item.platform}-${item.format}`);
       setApproving(item.id);
       setWhen(at);
@@ -692,6 +696,8 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
                     <Badge tone="accent">{t("queued")}</Badge>
                   ) : status.status === "processing" ? (
                     <Badge tone="accent">{t("processing")}</Badge>
+                  ) : status.status === "published" && platform === "tiktok" && drafts ? (
+                    <Badge tone="success">{t("tiktokDraft.sent")}</Badge>
                   ) : status.status === "published" ? (
                     <Badge tone="success">
                       {t("published", {
@@ -706,6 +712,27 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
                     </Badge>
                   )}
                 </div>
+                {platform === "tiktok" && drafts ? (
+                  <div className="flex flex-col gap-2 text-sm text-muted" data-testid={`tiktok-draft-${key}`}>
+                    <p>{kind === "video" ? t("tiktokDraft.hintVideo") : t("tiktokDraft.hintCarousel")}</p>
+                    {kind === "video" && status?.status === "published" ? (
+                      <div>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            void navigator.clipboard
+                              ?.writeText(captions.tiktok)
+                              .then(() => setCaptionCopied(true))
+                              .catch(() => {});
+                          }}
+                        >
+                          {captionCopied ? t("tiktokDraft.copied") : t("tiktokDraft.copy")}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 {status?.status === "published" && status.postUrl ? (
                   <a
                     href={status.postUrl}
@@ -844,13 +871,15 @@ export function PublishingCard({ recipe }: { recipe: RecipeData }) {
                           data-testid={`publish-${key}`}
                           onClick={() => {
                             setScheduling(null);
-                            if (platform === "tiktok") setTiktokOpen(kind);
+                            if (platform === "tiktok" && !drafts) setTiktokOpen(kind);
                             else void publish(platform, kind, null);
                           }}
                         >
-                          {status?.status === "published"
-                            ? t("publishAgain")
-                            : t("publishOn", { platform: t(`platforms.${platform}`) })}
+                          {platform === "tiktok" && drafts
+                            ? t("tiktokDraft.send")
+                            : status?.status === "published"
+                              ? t("publishAgain")
+                              : t("publishOn", { platform: t(`platforms.${platform}`) })}
                         </Button>
                         <Button
                           size="sm"

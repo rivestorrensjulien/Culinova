@@ -1546,7 +1546,15 @@
       }
     },
     "chefReviewed": "Recette relue par Chef Ju",
-    "chefReviewedHint": "Affiche le badge « Relue par Chef Ju » sur la recette, sa page publique et la sélection proposée à tous. Il disparaît si une nouvelle version remplace celle-ci."
+    "chefReviewedHint": "Affiche le badge « Relue par Chef Ju » sur la recette, sa page publique et la sélection proposée à tous. Il disparaît si une nouvelle version remplace celle-ci.",
+    "tiktokDraft": {
+      "send": "Envoyer dans mes brouillons TikTok",
+      "sent": "Dans vos brouillons TikTok",
+      "hintVideo": "La vidéo arrive dans vos brouillons TikTok : ouvrez la notification dans l'application, collez la légende (bouton ci-dessous), ajoutez une musique si vous voulez, puis publiez.",
+      "hintCarousel": "Le carrousel arrive dans vos brouillons TikTok avec sa légende : ouvrez la notification dans l'application, ajoutez une musique si vous voulez, puis publiez.",
+      "copy": "Copier la légende TikTok",
+      "copied": "Légende copiée"
+    }
   },
   "Install": {
     "title": "Installer Culinova sur cet appareil",

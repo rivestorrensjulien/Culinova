@@ -6,6 +6,7 @@
  */
 import type { Database } from "@culinova/db";
 import * as s from "@culinova/db/schema";
+import { tiktokDraftMode } from "./tiktok";
 import { and, asc, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { audit } from "../audit";
 import { adminRecipe } from "../publishing";
@@ -90,7 +91,7 @@ async function checkSchedule(
     at.getTime() > now.getTime() + MAX_AHEAD_MS
   )
     return "invalid_date";
-  if (platform === "tiktok") {
+  if (platform === "tiktok" && !tiktokDraftMode()) {
     const choices = input.tiktok;
     if (!choices?.privacy) return "invalid_privacy";
     if (choices.brandedContent && choices.privacy === "SELF_ONLY") return "invalid_privacy";

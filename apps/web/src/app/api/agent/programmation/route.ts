@@ -8,7 +8,7 @@ import { refuseAgent } from "@/server/social/agent-route";
 import { advanceProcessing } from "@/server/social/publish";
 import { runAutoplan } from "@/server/social/autoplan-run";
 import { replyToComments } from "@/server/social/comment-reply";
-import { accountsHealth } from "@/server/social/health";
+import { accountsHealth, recentActivity } from "@/server/social/health";
 import { runDueSchedules } from "@/server/social/schedule";
 
 export const dynamic = "force-dynamic";
@@ -29,5 +29,6 @@ export async function POST(request: Request) {
   const publications = await advanceProcessing(db);
   // État des connexions (clés, compte relié, autorisations, appel réel au réseau).
   const accounts = await accountsHealth(db).catch(() => []);
-  return Response.json({ comments, scheduled, planned, publications, accounts });
+  const recent = await recentActivity(db).catch(() => []);
+  return Response.json({ comments, scheduled, planned, publications, accounts, recent });
 }

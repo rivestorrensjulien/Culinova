@@ -5,6 +5,8 @@
  * publications » (annotations GitHub) ; aucun jeton ni secret n'est renvoyé.
  */
 import type { Database } from "@culinova/db";
+import * as s from "@culinova/db/schema";
+import { desc, eq, gte } from "drizzle-orm";
 import { accountToken, listAccounts, socialSetup, type SocialPlatform } from "./accounts";
 import { COMMENT_REPLY_SCOPES, instagramProfile } from "./instagram";
 import { PINTEREST_SCOPES, pinterestProfile } from "./pinterest";
@@ -95,4 +97,53 @@ export async function accountsHealth(
       }
     }),
   );
+}
+
+export interface RecentActivity {
+  kind: "programmation" | "publication";
+  platform: SocialPlatform;
+  format: string;
+  status: string;
+  at: string;
+  recipe: string | null;
+  note: string | null;
+}
+
+/**
+ * Programmations et publications des 21 derniers jours (sans légende ni jeton), pour comprendre
+ * pourquoi un réseau ne publie pas : proposée non validée, en échec, en traitement…
+ */
+export async function recentActivity(db: Database, now = new Date()): Promise<RecentActivity[]> {
+  const since = new Date(now.getTime() - 21 * 24 * 3600 * 1000);
+  const schedules = await db
+    .select({
+      platform: s.scheduledPublications.platform,
+      format: s.scheduledPublications.format,
+      status: s.scheduledPublications.status,
+      at: s.scheduledPublications.scheduledAt,
+      recipe: s.recipes.slug,
+      note: s.scheduledPublications.note,
+    })
+    .from(s.scheduledPublications)
+    .leftJoin(s.recipes, eq(s.recipes.id, s.scheduledPublications.recipeId))
+    .where(gte(s.scheduledPublications.scheduledAt, since))
+    .orderBy(desc(s.scheduledPublications.scheduledAt));
+  const publications = await db
+    .select({
+      platform: s.recipePublications.platform,
+      format: s.recipePublications.format,
+      status: s.recipePublications.status,
+      at: s.recipePublications.updatedAt,
+      recipe: s.recipes.slug,
+      note: s.recipePublications.note,
+    })
+    .from(s.recipePublications)
+    .leftJoin(s.recipes, eq(s.recipes.id, s.recipePublications.recipeId))
+    .where(gte(s.recipePublications.updatedAt, since))
+    .orderBy(desc(s.recipePublications.updatedAt));
+  const clip = (value: string | null, max: number) => (value ? value.slice(0, max) : null);
+  return [
+    ...schedules.map((r) => ({ kind: "programmation" as const, ...r })),
+    ...publications.map((r) => ({ kind: "publication" as const, ...r })),
+  ].map((r) => ({ ...r, at: r.at.toISOString(), recipe: clip(r.recipe, 40), note: clip(r.note, 160) }));
 }

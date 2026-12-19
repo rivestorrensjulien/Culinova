@@ -7,7 +7,7 @@ import { loadFont as loadSans } from "@remotion/google-fonts/DMSans";
 import { loadFont as loadSerif } from "@remotion/google-fonts/Fraunces";
 import type { CSSProperties, ReactNode } from "react";
 import { AbsoluteFill, Img, staticFile } from "remotion";
-import { carouselPages, type CarouselProps, coverName, MASCOT_3D, timeText } from "./carousel.ts";
+import { carouselPages, type CarouselProps, MASCOT_3D, timeText } from "./carousel.ts";
 
 const serif = loadSerif("normal", { weights: ["600"], subsets: ["latin", "latin-ext"] }).fontFamily;
 const sans = loadSans("normal", {
@@ -216,55 +216,14 @@ function Overline({ children }: { children: ReactNode }) {
 }
 
 /**
- * Couverture (plaquette validée par Julien le 28/11) : la photo pleine page, seulement le nom
- * court dans un bandeau crème en bas, loin des bords (la grille Instagram recadre en 3:4, donc
- * rogne un peu les côtés). Ni avatar, ni pastilles, ni bouton : ils passent à l'image 2.
+ * Couverture : la photo seule, sans aucune écriture (retour de Julien du 19/12 : « des écritures
+ * sur les posts, c'est vraiment pas joli »). Le nom du plat, les pastilles et « Glisse pour la
+ * recette » commencent à l'image 2 ; la grille Instagram ne montre ainsi que des photos.
  */
 function Cover({ props }: { props: CarouselProps }) {
-  const name = coverName(props);
   return (
     <AbsoluteFill style={{ backgroundColor: INK }}>
       <Photo props={props} style={{ position: "absolute", inset: 0 }} />
-      <AbsoluteFill style={{ background: "linear-gradient(180deg, #0000 70%, #0000002e 100%)" }} />
-      <div
-        style={{
-          position: "absolute",
-          left: 90,
-          right: 90,
-          bottom: 120,
-          padding: "30px 34px 30px 44px",
-          borderRadius: 30,
-          background: IVORY,
-          boxShadow: SHADOW,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 24,
-        }}
-      >
-        <div
-          style={{ fontFamily: serif, fontSize: name.length > 24 ? 52 : 62, lineHeight: 1.08, color: INK }}
-        >
-          {name}
-        </div>
-        <div
-          style={{
-            flexShrink: 0,
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            background: COPPER,
-            color: "#fff",
-            fontFamily: sans,
-            fontSize: 38,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          →
-        </div>
-      </div>
     </AbsoluteFill>
   );
 }

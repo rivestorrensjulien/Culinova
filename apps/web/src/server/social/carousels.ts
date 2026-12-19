@@ -19,6 +19,11 @@ import { currentPhoto } from "./videos";
 
 const MAX_FAILURES = 3;
 const UPLOAD_GRACE_MS = 20 * 60 * 1000;
+/**
+ * Carrousels fabriqués avant la couverture sans écriture (retour de Julien du 19/12) : périmés,
+ * refaits par l'agent et jamais publiés tels quels.
+ */
+export const CAROUSEL_DESIGN_SINCE = new Date("2026-12-19T17:40:00Z");
 /** Instagram accepte 10 images au plus par carrousel. */
 export const MAX_SLIDES = 10;
 
@@ -113,8 +118,19 @@ export async function carouselJobs(
     .selectDistinct({ recipeId: s.recipePublications.recipeId })
     .from(s.recipePublications)
     .where(eq(s.recipePublications.status, "queued"));
+  // Aussi les carrousels proposés ou programmés (à refaire s'ils datent d'avant la couverture sans écriture).
+  const planned = await db
+    .selectDistinct({ recipeId: s.scheduledPublications.recipeId })
+    .from(s.scheduledPublications)
+    .where(
+      and(
+        eq(s.scheduledPublications.format, "carousel"),
+        inArray(s.scheduledPublications.status, ["proposed", "scheduled"]),
+      ),
+    );
+  const recipeIds = [...new Set([...queued, ...planned].map((r) => r.recipeId))];
   const jobs: CarouselJob[] = [];
-  for (const { recipeId } of queued) {
+  for (const recipeId of recipeIds) {
     const job = await jobFor(db, recipeId, baseUrl, now, options.ai);
     if (!job) continue;
     const rows = await db
@@ -125,7 +141,7 @@ export async function carouselJobs(
       );
     const done = rows.some(
       (r) =>
-        r.status === "ready" ||
+        (r.status === "ready" && r.createdAt >= CAROUSEL_DESIGN_SINCE) ||
         (r.status === "uploading" && now.getTime() - r.createdAt.getTime() < UPLOAD_GRACE_MS),
     );
     if (!done && rows.filter((r) => r.status === "failed").length < MAX_FAILURES) jobs.push(job);
@@ -281,6 +297,9 @@ export async function latestCarousel(db: Database, recipeId: string): Promise<Re
     id: row.id,
     slideCount: row.slideCount,
     createdAt: row.createdAt.toISOString(),
-    current: row.versionId === row.currentVersionId && row.imageId === photo,
+    current:
+      row.versionId === row.currentVersionId &&
+      row.imageId === photo &&
+      row.createdAt >= CAROUSEL_DESIGN_SINCE,
   };
 }
